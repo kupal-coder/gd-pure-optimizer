@@ -14,6 +14,7 @@
 #include "RenderBatch.hpp"
 #include "BatchObservation.hpp"
 #include "GlowPolicy.hpp"
+#include "ParticleRenderPolicy.hpp"
 #include "TextureCleanup.hpp"
 #include "DetailOverride.hpp"
 
@@ -24,6 +25,7 @@ namespace {
     std::atomic_bool g_enabled{false};
     std::atomic_bool g_budgetEnabled{false};
     std::atomic_bool g_hideGlowBatches{false};
+    std::atomic_bool g_hideParticleDraws{false};
     std::atomic<std::int32_t> g_particleBudget{0};
     std::atomic<std::int32_t> g_particlePercent{100};
     std::atomic_bool g_renderDiagnostics{false};
@@ -38,10 +40,14 @@ $on_mod(Loaded) {
     g_enabled.store(mod->getSettingValue<bool>("enabled"), std::memory_order_relaxed);
     g_budgetEnabled.store(mod->getSettingValue<bool>("particle-budget-enabled"), std::memory_order_relaxed);
     g_hideGlowBatches.store(mod->getSettingValue<bool>("hide-glow-batches"), std::memory_order_relaxed);
+    g_hideParticleDraws.store(mod->getSettingValue<bool>("hide-particle-draws"), std::memory_order_relaxed);
     g_particleBudget.store(gpo::particleBudget(mod->getSettingValue<int64_t>("particle-budget")), std::memory_order_relaxed);
     g_particlePercent.store(gpo::particlePercent(mod->getSettingValue<int64_t>("particle-percent")), std::memory_order_relaxed);
     listenForSettingChanges<bool>("enabled", [](bool value) {
         g_enabled.store(value, std::memory_order_relaxed);
+    });
+    listenForSettingChanges<bool>("hide-particle-draws", [](bool value) {
+        g_hideParticleDraws.store(value, std::memory_order_relaxed);
     });
     listenForSettingChanges<bool>("hide-glow-batches", [](bool value) {
         g_hideGlowBatches.store(value, std::memory_order_relaxed);
@@ -179,22 +185,28 @@ class $modify(GPOBatchDiagnostics, CCSpriteBatchNode) {
             gpo_render_metrics_observe(quads, atlas != nullptr);
             if (g_collectBatchObservation) g_batchObservation.record(quads);
         }
-        if (g_enabled.load(std::memory_order_relaxed) &&
-            g_hideGlowBatches.load(std::memory_order_relaxed) &&
-            gpo::skipGlowBatch(true, true, PlayLayer::get(), this)) {
-            return;
+        if (g_enabled.load(std::memory_order_relaxed)) {
+            bool const hideGlow = g_hideGlowBatches.load(std::memory_order_relaxed);
+            bool const hideParticles = g_hideParticleDraws.load(std::memory_order_relaxed);
+            if (hideGlow || hideParticles) {
+                auto* layer = PlayLayer::get();
+                if (gpo::skipGlowBatch(true, hideGlow, layer, this) ||
+                    gpo::skipParticleBatch(true, hideParticles, layer, this)) return;
+            }
         }
         CCSpriteBatchNode::draw();
     }
 };
 
-// Only bypass the empty, unbatched quad draw. Updates, children, and the
-// particle pool still run normally; no gameplay or effect timing is skipped.
+// Empty unbatched quads are skipped as before. An additional opt-in skips
+// visible unbatched particle draws too. Simulation and pooling still run.
 class $modify(GPOParticleDraw, CCParticleSystemQuad) {
     void draw() {
-        if (g_enabled.load(std::memory_order_relaxed) && getParticleCount() == 0 &&
-            getBatchNode() == nullptr && PlayLayer::get() != nullptr) {
-            return;
+        if (g_enabled.load(std::memory_order_relaxed)) {
+            bool const hide = g_hideParticleDraws.load(std::memory_order_relaxed);
+            auto const count = hide ? 0u : getParticleCount();
+            if ((hide || count == 0) && getBatchNode() == nullptr && PlayLayer::get() != nullptr &&
+                gpo::skipParticleQuad(true, true, false, hide, count)) return;
         }
         CCParticleSystemQuad::draw();
     }

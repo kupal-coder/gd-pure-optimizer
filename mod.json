@@ -13,6 +13,12 @@
       "description": "Reduce newly created custom level particles during gameplay. Restart the level after changing this setting.",
       "default": true
     },
+    "hide-particle-draws": {
+      "type": "bool",
+      "name": "Experimental: hide particle visuals",
+      "description": "Skip unbatched particle draws and named particle-layer batches during gameplay. Hides effects and potentially essential gameplay cues or modded content. Does not stop simulation. Off by default.",
+      "default": false
+    },
     "hide-glow-batches": {
       "type": "bool",
       "name": "Experimental: hide object glow batches",
