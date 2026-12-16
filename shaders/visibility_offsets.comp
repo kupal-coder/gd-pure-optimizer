@@ -4,7 +4,8 @@
 precision highp int;
 layout(local_size_x = 1) in;
 layout(std430, binding = 0) readonly buffer Totals { uint group_totals[]; };
-layout(std430, binding = 1) writeonly buffer Offsets { uint group_offsets[]; };
+// Word zero is initialized by the host to the object count and is preserved.
+layout(std430, binding = 1) writeonly buffer Offsets { uint count; uint group_offsets[]; };
 layout(std430, binding = 2) writeonly buffer Result { uint visible_count; };
 layout(std430, binding = 3) readonly buffer Parameters { uint group_count; };
 void main() {

@@ -29,6 +29,11 @@ jobs:
           EGL_PLATFORM: surfaceless
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: bash tests/run_gles_test.sh
+      - name: Software GLES 3.1 visibility compute test
+        env:
+          EGL_PLATFORM: surfaceless
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: bash tests/run_gles_compute_test.sh
 
   android-build:
     runs-on: ubuntu-latest

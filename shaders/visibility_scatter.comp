@@ -4,9 +4,10 @@ precision highp int;
 layout(local_size_x = 64) in;
 layout(std430, binding = 0) readonly buffer Flags { uint visible[]; };
 layout(std430, binding = 1) readonly buffer Prefix { uint local_prefix[]; };
-layout(std430, binding = 2) readonly buffer Offsets { uint group_offsets[]; };
+// The host initializes count in word zero; the offsets pass writes words 1+.
+// Sharing this buffer keeps the stage within GLES 3.1's minimum of four SSBOs.
+layout(std430, binding = 2) readonly buffer Offsets { uint count; uint group_offsets[]; };
 layout(std430, binding = 3) writeonly buffer Indices { uint indices[]; };
-layout(std430, binding = 4) readonly buffer Parameters { uint count; };
 void main() {
     uint i = gl_GlobalInvocationID.x;
     if (i >= count || visible[i] == 0u) return;
