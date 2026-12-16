@@ -1,0 +1,25 @@
+{
+  "geode": "6.1.0",
+  "gd": { "android": "2.2091" },
+  "id": "gpo.pure_optimizer",
+  "name": "GD Pure Optimize",
+  "version": "1.0.0",
+  "developer": "GPO",
+  "description": "A mobile-first particle optimization foundation for Geometry Dash.",
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "name": "Enable GPO",
+      "description": "Reduce newly created custom level particles during gameplay. Restart the level after changing this setting.",
+      "default": true
+    },
+    "particle-percent": {
+      "type": "int",
+      "name": "Custom particle emission (%)",
+      "description": "Percentage of the original custom particle emission rate. Restart the level to apply.",
+      "default": 50,
+      "min": 0,
+      "max": 100
+    }
+  }
+}
