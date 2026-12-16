@@ -1,0 +1,45 @@
+name: Verify GPO
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust and C++ policy tests
+        run: bash tests/run_host_tests.sh
+
+  android-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Android64
+            rust-target: aarch64-linux-android
+          - platform: Android32
+            rust-target: armv7-linux-androideabi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-target }}
+      - name: Build Geode package
+        id: geode
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          target: ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GPO-${{ matrix.platform }}
+          path: ${{ steps.geode.outputs.build-output }}
+          if-no-files-found: error

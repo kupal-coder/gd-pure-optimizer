@@ -1,0 +1,25 @@
+#version 310 es
+// Experimental GLES 3.1 visibility classification stage. Not wired into GD.
+// std430 bounds are (min_x, min_y, max_x, max_y), in viewport coordinates.
+// A downstream consumer must preserve input order and synchronize appropriately.
+precision highp float;
+precision highp int;
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Objects { vec4 bounds[]; };
+layout(std430, binding = 1) writeonly buffer Results { uint visible[]; };
+layout(std430, binding = 2) readonly buffer Parameters { vec4 viewport; uint count; };
+
+bool valid_bounds(vec4 r) {
+    return !any(isnan(r)) && !any(isinf(r)) && r.x <= r.z && r.y <= r.w;
+}
+
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= count) return;
+    vec4 r = bounds[index];
+    bool valid = valid_bounds(r) && valid_bounds(viewport);
+    bool outside = r.z < viewport.x || r.x > viewport.z ||
+                   r.w < viewport.y || r.y > viewport.w;
+    // Unknown or invalid bounds must never suppress a potentially visible object.
+    visible[index] = (!valid || !outside) ? 1u : 0u;
+}

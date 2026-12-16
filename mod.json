@@ -4,7 +4,7 @@
   "id": "gpo.pure_optimizer",
   "name": "GD Pure Optimize",
   "version": "1.0.0",
-  "developer": "GPO",
+  "developer": "percjue",
   "description": "A mobile-first particle optimization foundation for Geometry Dash.",
   "settings": {
     "enabled": {
@@ -20,6 +20,32 @@
       "default": 50,
       "min": 0,
       "max": 100
+    },
+    "particle-budget-enabled": {
+      "type": "bool",
+      "name": "Experimental custom particle budget",
+      "description": "Limit newly created custom particle systems. May change or hide important effects. Reload the level after changing.",
+      "default": false
+    },
+    "particle-budget": {
+      "type": "int",
+      "name": "Maximum particles per custom system",
+      "description": "Requested per-system limit; the game may require a higher minimum. Reload the level after changing.",
+      "default": 128,
+      "min": 16,
+      "max": 4096
+    },
+    "auto-creator-ldm": {
+      "type": "bool",
+      "name": "Auto creator Low Detail Mode",
+      "description": "Temporarily enable the level's own Low Detail Mode when supported. May hide decorations and visual cues. Applies when loading a level.",
+      "default": false
+    },
+    "cleanup-unused-textures": {
+      "type": "bool",
+      "name": "Experimental texture cleanup on level exit",
+      "description": "Ask Cocos to remove cache-only textures when gameplay exits. May increase reload time or affect mods that rely on cached assets.",
+      "default": false
     }
   }
 }

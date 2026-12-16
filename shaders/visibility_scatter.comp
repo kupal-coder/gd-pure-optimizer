@@ -1,0 +1,14 @@
+#version 310 es
+// Stage 4: stable scatter. Each visible item gets a unique destination.
+precision highp int;
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Flags { uint visible[]; };
+layout(std430, binding = 1) readonly buffer Prefix { uint local_prefix[]; };
+layout(std430, binding = 2) readonly buffer Offsets { uint group_offsets[]; };
+layout(std430, binding = 3) writeonly buffer Indices { uint indices[]; };
+layout(std430, binding = 4) readonly buffer Parameters { uint count; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= count || visible[i] == 0u) return;
+    indices[group_offsets[gl_WorkGroupID.x] + local_prefix[i]] = i;
+}
