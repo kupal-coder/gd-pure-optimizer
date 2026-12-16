@@ -13,6 +13,7 @@
 #include "ParticlePolicy.hpp"
 #include "RenderBatch.hpp"
 #include "BatchObservation.hpp"
+#include "GlowPolicy.hpp"
 #include "TextureCleanup.hpp"
 #include "DetailOverride.hpp"
 
@@ -22,6 +23,7 @@ namespace {
     // A draw hook is hot: don't query settings from the mod manager per draw.
     std::atomic_bool g_enabled{false};
     std::atomic_bool g_budgetEnabled{false};
+    std::atomic_bool g_hideGlowBatches{false};
     std::atomic<std::int32_t> g_particleBudget{0};
     std::atomic<std::int32_t> g_particlePercent{100};
     std::atomic_bool g_renderDiagnostics{false};
@@ -35,10 +37,14 @@ $on_mod(Loaded) {
     auto* mod = Mod::get();
     g_enabled.store(mod->getSettingValue<bool>("enabled"), std::memory_order_relaxed);
     g_budgetEnabled.store(mod->getSettingValue<bool>("particle-budget-enabled"), std::memory_order_relaxed);
+    g_hideGlowBatches.store(mod->getSettingValue<bool>("hide-glow-batches"), std::memory_order_relaxed);
     g_particleBudget.store(gpo::particleBudget(mod->getSettingValue<int64_t>("particle-budget")), std::memory_order_relaxed);
     g_particlePercent.store(gpo::particlePercent(mod->getSettingValue<int64_t>("particle-percent")), std::memory_order_relaxed);
     listenForSettingChanges<bool>("enabled", [](bool value) {
         g_enabled.store(value, std::memory_order_relaxed);
+    });
+    listenForSettingChanges<bool>("hide-glow-batches", [](bool value) {
+        g_hideGlowBatches.store(value, std::memory_order_relaxed);
     });
     listenForSettingChanges<bool>("particle-budget-enabled", [](bool value) {
         g_budgetEnabled.store(value, std::memory_order_relaxed);
@@ -163,8 +169,8 @@ class $modify(GPODirectorDiagnostics, CCDirector) {
     }
 };
 
-// Pass-through observation only: never suppress or modify an original draw.
-// Atlas counts are sampled before draw and are not a measurement of GPU work.
+// Diagnostics sample before the optional glow fast-out; they count attempted
+// calls, not GPU draws. Unknown batches always take the original draw path.
 class $modify(GPOBatchDiagnostics, CCSpriteBatchNode) {
     void draw() {
         if (g_renderDiagnostics.load(std::memory_order_relaxed) && PlayLayer::get()) {
@@ -172,6 +178,11 @@ class $modify(GPOBatchDiagnostics, CCSpriteBatchNode) {
             auto const quads = atlas ? atlas->getTotalQuads() : 0u;
             gpo_render_metrics_observe(quads, atlas != nullptr);
             if (g_collectBatchObservation) g_batchObservation.record(quads);
+        }
+        if (g_enabled.load(std::memory_order_relaxed) &&
+            g_hideGlowBatches.load(std::memory_order_relaxed) &&
+            gpo::skipGlowBatch(true, true, PlayLayer::get(), this)) {
+            return;
         }
         CCSpriteBatchNode::draw();
     }

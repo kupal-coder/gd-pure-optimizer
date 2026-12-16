@@ -13,6 +13,12 @@
       "description": "Reduce newly created custom level particles during gameplay. Restart the level after changing this setting.",
       "default": true
     },
+    "hide-glow-batches": {
+      "type": "bool",
+      "name": "Experimental: hide object glow batches",
+      "description": "Skip level object glow layers during gameplay to reduce rendering work. Hides visuals and potentially important cues, including modded content. Off by default.",
+      "default": false
+    },
     "gles-self-test": {
       "type": "bool",
       "name": "Experimental GLES self-test",
