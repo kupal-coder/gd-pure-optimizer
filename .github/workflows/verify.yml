@@ -58,8 +58,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | .id' > jobs.txt
+          gh api "repos/$GH_REPO/actions/runs/49785858295/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | .id' > jobs.txt
           while read -r job; do
             gh api "repos/$GH_REPO/actions/jobs/$job/logs" > job.log || continue
-            python3 -c 'import re; s=open("job.log", errors="replace").read().splitlines(); matches=[re.sub(r"\x1b\[[0-9;]*m", "", x) for x in s if re.search(r"error:|fatal error|CMake Error|FAILED:|error\[|Error:|error occurred", x, re.I)]; print("\n".join("::error::" + x.replace("%", "%25").replace("\r", "%0D") for x in matches[-15:]))'
+            python3 -c 'import re; s=open("job.log", errors="replace").read().splitlines(); print("\n".join("::error::" + re.sub(r"\x1b\[[0-9;]*m", "", x).replace("%", "%25").replace("\r", "%0D") for x in s[-35:]))'
           done < jobs.txt
