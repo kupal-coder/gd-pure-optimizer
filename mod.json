@@ -4,7 +4,7 @@
   "id": "gpo.pure_optimizer",
   "name": "GD Pure Optimize",
   "version": "1.0.0",
-  "developer": "GPO",
+  "developer": "percjue",
   "description": "A mobile-first particle optimization foundation for Geometry Dash.",
   "settings": {
     "enabled": {
@@ -13,6 +13,18 @@
       "description": "Reduce newly created custom level particles during gameplay. Restart the level after changing this setting.",
       "default": true
     },
+    "gles-self-test": {
+      "type": "bool",
+      "name": "Experimental GLES self-test",
+      "description": "At level load, run an isolated offscreen renderer test and log the result. May delay loading; does not improve FPS.",
+      "default": false
+    },
+    "render-diagnostics": {
+      "type": "bool",
+      "name": "Experimental renderer diagnostics",
+      "description": "Count sprite-batch draw calls during the next level and log a summary on quit. Does not optimize rendering and adds overhead.",
+      "default": false
+    },
     "particle-percent": {
       "type": "int",
       "name": "Custom particle emission (%)",
@@ -20,6 +32,32 @@
       "default": 50,
       "min": 0,
       "max": 100
+    },
+    "particle-budget-enabled": {
+      "type": "bool",
+      "name": "Experimental custom particle budget",
+      "description": "Limit newly created custom particle systems. May change or hide important effects. Reload the level after changing.",
+      "default": false
+    },
+    "particle-budget": {
+      "type": "int",
+      "name": "Maximum particles per custom system",
+      "description": "Requested per-system limit; the game may require a higher minimum. Reload the level after changing.",
+      "default": 128,
+      "min": 16,
+      "max": 4096
+    },
+    "auto-creator-ldm": {
+      "type": "bool",
+      "name": "Auto creator Low Detail Mode",
+      "description": "Temporarily enable the level's own Low Detail Mode when supported. May hide decorations and visual cues. Applies when loading a level.",
+      "default": false
+    },
+    "cleanup-unused-textures": {
+      "type": "bool",
+      "name": "Experimental texture cleanup on level exit",
+      "description": "Ask Cocos to remove cache-only textures when gameplay exits. May increase reload time or affect mods that rely on cached assets.",
+      "default": false
     }
   }
 }
