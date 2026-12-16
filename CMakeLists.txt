@@ -39,6 +39,6 @@ set_target_properties(gpo_rust PROPERTIES IMPORTED_LOCATION "${GPO_RUST_LIB}")
 add_dependencies(gpo_rust gpo_rust_build)
 
 add_library(${PROJECT_NAME} SHARED src/main.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE gpo_rust log ${CMAKE_DL_LIBS} m)
+target_link_libraries(${PROJECT_NAME} gpo_rust log ${CMAKE_DL_LIBS} m)
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 setup_geode_mod(${PROJECT_NAME})
