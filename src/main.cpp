@@ -15,6 +15,7 @@
 #include "BatchObservation.hpp"
 #include "GlowPolicy.hpp"
 #include "ParticleRenderPolicy.hpp"
+#include "QuadObservation.hpp"
 #include "TextureCleanup.hpp"
 #include "DetailOverride.hpp"
 
@@ -31,6 +32,9 @@ namespace {
     std::atomic_bool g_renderDiagnostics{false};
     // Draw observations are confined to the thread executing the director call.
     thread_local gpo::BatchObservation g_batchObservation;
+    thread_local gpo::QuadObservation g_quadObservation;
+    struct QuadSummary { std::uint32_t sampled, invalid, dropped; };
+    thread_local QuadSummary g_lastQuadSummary{0, 0, 0};
     thread_local bool g_collectBatchObservation = false;
     thread_local gpo::BatchObservation::Result g_lastBatchPlan{0, 0, 0};
 }
@@ -101,6 +105,7 @@ class $modify(GPOPlayLayer, PlayLayer) {
         g_renderDiagnostics.store(false, std::memory_order_relaxed);
         gpo_render_metrics_reset();
         g_lastBatchPlan = {0, 0, 0};
+        g_lastQuadSummary = {0, 0, 0};
         // Restore before releasing an earlier level if this instance is reused.
         m_fields->detailOverride.restore();
         m_fields->level.swap(nullptr);
@@ -136,6 +141,8 @@ class $modify(GPOPlayLayer, PlayLayer) {
                 gpo_render_metrics_get(6), gpo_render_metrics_get(7), gpo_render_metrics_get(8));
             log::info("GPO last completed frame batch sample: sampled={}, dropped={}, isolated planned batches={} (-1 means planner error)",
                 g_lastBatchPlan.sampled, g_lastBatchPlan.dropped, g_lastBatchPlan.batches);
+            log::info("GPO last completed frame local atlas quads: sampled={}, invalid={}, dropped={} (diagnostic only)",
+                g_lastQuadSummary.sampled, g_lastQuadSummary.invalid, g_lastQuadSummary.dropped);
         }
         m_fields->detailOverride.restore();
         m_fields->level.swap(nullptr);
@@ -159,12 +166,15 @@ class $modify(GPODirectorDiagnostics, CCDirector) {
             return;
         }
         g_batchObservation.reset();
+        g_quadObservation.reset();
         g_collectBatchObservation = true;
         auto const begin = std::chrono::steady_clock::now();
         CCDirector::drawScene();
         g_collectBatchObservation = false;
         if (g_renderDiagnostics.load(std::memory_order_relaxed)) {
             g_lastBatchPlan = g_batchObservation.finish();
+            g_lastQuadSummary = {g_quadObservation.size(), g_quadObservation.invalidCount(),
+                                 g_quadObservation.droppedCount()};
         }
         auto const elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - begin).count();
@@ -183,7 +193,14 @@ class $modify(GPOBatchDiagnostics, CCSpriteBatchNode) {
             auto* atlas = getTextureAtlas();
             auto const quads = atlas ? atlas->getTotalQuads() : 0u;
             gpo_render_metrics_observe(quads, atlas != nullptr);
-            if (g_collectBatchObservation) g_batchObservation.record(quads);
+            if (g_collectBatchObservation) {
+                g_batchObservation.record(quads);
+                // Snapshot at most 256 CPU atlas quads per frame. These are local
+                // coordinates before draw; they may be stale and are not cull bounds.
+                if (atlas && quads <= atlas->getCapacity()) {
+                    g_quadObservation.recordMany(atlas->getQuads(), quads);
+                }
+            }
         }
         if (g_enabled.load(std::memory_order_relaxed)) {
             bool const hideGlow = g_hideGlowBatches.load(std::memory_order_relaxed);

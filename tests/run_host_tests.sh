@@ -29,7 +29,7 @@ flags=(-std=c++17 -Wall -Wextra -Werror -pedantic)
 "$cxx" "${flags[@]}" "$root/tests/batch_observation.cpp" \
     "$CARGO_TARGET_DIR/release/libgpo_core.a" -ldl -lpthread -lm -o "$tmp/batch_observation"
 "$tmp/batch_observation"
-for test in detail_override texture_cleanup glow_policy particle_render_policy; do
+for test in detail_override texture_cleanup glow_policy particle_render_policy quad_observation; do
     "$cxx" "${flags[@]}" "$root/tests/$test.cpp" -o "$tmp/$test"
     "$tmp/$test"
 done
